@@ -4,6 +4,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import movieRoutes from './routes/movieRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import authMiddleware from './middleware/authMiddleware.js'
 import pool from './config/db.js'
 
 
@@ -41,6 +42,36 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/movies', movieRoutes)
 
 app.use('/api/auth', authRoutes)
+
+app.get('/api/auth/profile', authMiddleware, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, email, created_at
+       FROM users
+       WHERE id = $1`,
+      [req.user.id]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: result.rows[0]
+    })
+  } catch (error) {
+    console.error('Profile error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+})
 
 const PORT = process.env.PORT || 5000
 
