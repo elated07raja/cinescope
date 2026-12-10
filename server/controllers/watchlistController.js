@@ -86,3 +86,272 @@ export const getWatchlists = async (req, res) => {
   }
 }
 
+
+export const getWatchlistById = async (req, res) => {
+  try {
+    const { id } = req.params
+    const userId = req.user.id
+
+    const result = await pool.query(
+      `SELECT
+         w.id AS watchlist_id,
+         w.name AS watchlist_name,
+         w.created_at,
+         wm.tmdb_movie_id,
+         wm.added_at
+       FROM watchlists w
+       LEFT JOIN watchlist_movies wm
+         ON w.id = wm.watchlist_id
+       WHERE w.id = $1
+         AND w.user_id = $2
+       ORDER BY wm.added_at DESC`,
+      [id, userId]
+    )
+
+    // Watchlist doesn't exist or doesn't belong to this user
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Watchlist not found'
+      })
+    }
+
+    const watchlist = {
+      id: result.rows[0].watchlist_id,
+      name: result.rows[0].watchlist_name,
+      created_at: result.rows[0].created_at,
+      movie_count: result.rows.filter(
+        row => row.tmdb_movie_id !== null
+      ).length,
+      movies: result.rows
+        .filter(row => row.tmdb_movie_id !== null)
+        .map(row => ({
+          tmdb_movie_id: row.tmdb_movie_id,
+          added_at: row.added_at
+        }))
+    }
+
+    return res.status(200).json({
+      success: true,
+      watchlist
+    })
+
+  } catch (error) {
+    console.error('Get watchlist by ID error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+}
+
+
+export const addMovieToWatchlist = async (req, res) => {
+  try {
+    const { id: watchlistId } = req.params
+    const { tmdbMovieId } = req.body
+    const userId = req.user.id
+
+    // 1. Validate TMDB movie ID
+    const movieId = Number(tmdbMovieId)
+
+    if (
+      !Number.isSafeInteger(movieId) ||
+      movieId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid TMDB movie ID is required'
+      })
+    }
+
+    // 2. Verify watchlist ownership and insert movie
+    const result = await pool.query(
+      `INSERT INTO watchlist_movies
+         (watchlist_id, tmdb_movie_id)
+       SELECT w.id, $3
+       FROM watchlists w
+       WHERE w.id = $1
+         AND w.user_id = $2
+       RETURNING id, watchlist_id, tmdb_movie_id, added_at`,
+      [watchlistId, userId, movieId]
+    )
+
+    // 3. Check whether the watchlist belongs to user
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Watchlist not found'
+      })
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Movie added to watchlist successfully',
+      movie: result.rows[0]
+    })
+
+  } catch (error) {
+    console.error('Add movie to watchlist error:', error)
+
+    // 4. Handle duplicate movie
+    if (error.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        message: 'Movie already exists in this watchlist'
+      })
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+}
+
+
+export const removeMovieFromWatchlist = async (req, res) => {
+  try {
+    const { id: watchlistId, movieId } = req.params
+    const userId = req.user.id
+
+    // 1. Validate TMDB movie ID
+    const parsedMovieId = Number(movieId)
+
+    if (
+      !Number.isSafeInteger(parsedMovieId) ||
+      parsedMovieId <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid TMDB movie ID is required'
+      })
+    }
+
+    // 2. Delete only if the user owns the watchlist
+    const result = await pool.query(
+      `DELETE FROM watchlist_movies wm
+       USING watchlists w
+       WHERE wm.watchlist_id = w.id
+         AND w.id = $1
+         AND w.user_id = $2
+         AND wm.tmdb_movie_id = $3
+       RETURNING wm.id, wm.tmdb_movie_id`,
+      [watchlistId, userId, parsedMovieId]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Movie or watchlist not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Movie removed from watchlist successfully',
+      movie: result.rows[0]
+    })
+
+  } catch (error) {
+    console.error('Remove movie error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+}
+
+
+export const renameWatchlist = async (req, res) => {
+  try {
+    const { id } = req.params
+    const { name } = req.body
+    const userId = req.user.id
+
+    // 1. Validate watchlist name
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Watchlist name is required'
+      })
+    }
+
+    const normalizedName = name.trim()
+
+    if (normalizedName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Watchlist name cannot exceed 100 characters'
+      })
+    }
+
+    // 2. Update only the authenticated user's watchlist
+    const result = await pool.query(
+      `UPDATE watchlists
+       SET name = $1
+       WHERE id = $2 AND user_id = $3
+       RETURNING id, name, created_at`,
+      [normalizedName, id, userId]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Watchlist not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Watchlist renamed successfully',
+      watchlist: result.rows[0]
+    })
+
+  } catch (error) {
+    console.error('Rename watchlist error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+}
+
+
+export const deleteWatchlist = async (req, res) => {
+  try {
+    const { id } = req.params
+    const userId = req.user.id
+
+    const result = await pool.query(
+      `DELETE FROM watchlists
+       WHERE id = $1 AND user_id = $2
+       RETURNING id, name`,
+      [id, userId]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Watchlist not found'
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Watchlist deleted successfully',
+      watchlist: result.rows[0]
+    })
+
+  } catch (error) {
+    console.error('Delete watchlist error:', error)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    })
+  }
+}
