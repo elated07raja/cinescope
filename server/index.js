@@ -4,6 +4,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import movieRoutes from './routes/movieRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import watchlistRoutes from './routes/watchlistRoutes.js'
 import authMiddleware from './middleware/authMiddleware.js'
 import pool from './config/db.js'
 
@@ -39,10 +40,11 @@ app.get('/api/health', async (req, res) => {
 })
 
 // Movie routes
-app.use('/api/movies', movieRoutes)
+
 
 app.use('/api/auth', authRoutes)
-
+app.use('/api/movies', movieRoutes)
+app.use('/api/watchlists', watchlistRoutes)
 app.get('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
     const result = await pool.query(
