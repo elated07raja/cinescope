@@ -2,23 +2,30 @@ import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import MovieRow from './components/MovieRow'
-import { getPopularMovies } from './services/movieservice.js'
 import MovieModal from './components/MovieModal'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import { useAuth } from './context/AuthContext'
+import { getPopularMovies } from './services/movieservice.js'
 import './App.css'
 
 function App() {
+  const { isAuthenticated } = useAuth()
+
+  const [authView, setAuthView] = useState('login')
   const [movies, setMovies] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedMovie, setSelectedMovie] = useState(null)
 
-  const handleMovieClick = (movie) => {
-    setSelectedMovie(movie)
-  }
-
   useEffect(() => {
+    if (!isAuthenticated) return
+
     const fetchMovies = async () => {
       try {
+        setLoading(true)
+        setError('')
+
         const data = await getPopularMovies()
         setMovies(data)
       } catch (err) {
@@ -29,7 +36,23 @@ function App() {
     }
 
     fetchMovies()
-  }, [])
+  }, [isAuthenticated])
+
+  if (!isAuthenticated) {
+    if (authView === 'register') {
+      return (
+        <Register
+          onSwitchToLogin={() => setAuthView('login')}
+        />
+      )
+    }
+
+    return (
+      <Login
+        onSwitchToRegister={() => setAuthView('register')}
+      />
+    )
+  }
 
   if (loading) {
     return <div className="status-message">Loading CineScope...</div>
@@ -49,13 +72,13 @@ function App() {
 
       <Hero
         movie={movies[0]}
-        onMoreInfo={() => handleMovieClick(movies[0])}
+        onMoreInfo={() => setSelectedMovie(movies[0])}
       />
 
       <MovieRow
         title="Popular Movies"
         movies={movies}
-        onMovieClick={handleMovieClick}
+        onMovieClick={setSelectedMovie}
       />
 
       <MovieModal

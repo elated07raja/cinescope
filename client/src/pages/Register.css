@@ -1,0 +1,129 @@
+
+.register-container {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.92)),
+    radial-gradient(circle at top, #333 0%, #090909 65%);
+}
+
+.register-form {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  background: rgba(20, 20, 20, 0.96);
+  border-radius: 10px;
+  border: 1px solid #292929;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+}
+
+.register-form h2 {
+  color: #fff;
+  font-size: 30px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.register-form > p {
+  color: #aaa;
+  font-size: 15px;
+  margin: 0;
+}
+
+.register-form input {
+  width: 100%;
+  height: 50px;
+  padding: 0 15px;
+  box-sizing: border-box;
+
+  background: #2b2b2b;
+  border: 1px solid #454545;
+  border-radius: 5px;
+
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+.register-form input:focus {
+  border-color: #e50914;
+}
+
+.register-form input::placeholder {
+  color: #aaa;
+}
+
+.register-form > button:not(.register-link) {
+  width: 100%;
+  height: 50px;
+
+  background: #e50914;
+  color: white;
+  border: none;
+  border-radius: 5px;
+
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.register-form > button:not(.register-link):hover {
+  background: #b80710;
+}
+
+.register-form button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.register-error {
+  color: #ff6b6b !important;
+  font-size: 14px !important;
+}
+
+.register-success {
+  color: #4ade80 !important;
+  font-size: 14px !important;
+}
+
+.register-footer {
+  color: #aaa;
+  text-align: center;
+  font-size: 14px;
+}
+
+.register-link {
+  background: none;
+  border: none;
+  color: #e50914;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.register-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .register-form {
+    padding: 30px 24px;
+  }
+
+  .register-form h2 {
+    font-size: 26px;
+  }
+}
