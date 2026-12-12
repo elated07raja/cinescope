@@ -1,5 +1,7 @@
 
 import pool from '../config/db.js'
+import { getMovieDetails } from '../services/tmdbService.js'
+import { toMovieDto } from '../dtos/movieDto.js'
 
 export const createWatchlist = async (req, res) => {
   try {
@@ -87,11 +89,13 @@ export const getWatchlists = async (req, res) => {
 }
 
 
+
 export const getWatchlistById = async (req, res) => {
   try {
     const { id } = req.params
     const userId = req.user.id
 
+    // 1. Retrieve watchlist and movie IDs from PostgreSQL
     const result = await pool.query(
       `SELECT
          w.id AS watchlist_id,
@@ -108,7 +112,6 @@ export const getWatchlistById = async (req, res) => {
       [id, userId]
     )
 
-    // Watchlist doesn't exist or doesn't belong to this user
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
@@ -116,19 +119,46 @@ export const getWatchlistById = async (req, res) => {
       })
     }
 
+    // 2. Extract movies from database result
+    const movieRows = result.rows.filter(
+      row => row.tmdb_movie_id !== null
+    )
+
+    // 3. Fetch movie details in parallel
+    const movieResults = await Promise.allSettled(
+      movieRows.map(row =>
+        getMovieDetails(row.tmdb_movie_id)
+      )
+    )
+
+    // 4. Combine database and TMDB data
+   const movies = movieRows.map((row, index) => {
+    const movieResult = movieResults[index]
+
+    if (movieResult.status === 'rejected') {
+      console.warn('Unable to fetch movie details from TMDB:', {
+        movieId: row.tmdb_movie_id,
+        category: movieResult.reason.category || 'UNKNOWN_ERROR',
+        message: movieResult.reason.message
+      })
+    }
+
+    return {
+      tmdb_movie_id: row.tmdb_movie_id,
+      added_at: row.added_at,
+      details:
+        movieResult.status === 'fulfilled'
+          ? toMovieDto(movieResult.value)
+          : null
+    }
+  })
+
     const watchlist = {
       id: result.rows[0].watchlist_id,
       name: result.rows[0].watchlist_name,
       created_at: result.rows[0].created_at,
-      movie_count: result.rows.filter(
-        row => row.tmdb_movie_id !== null
-      ).length,
-      movies: result.rows
-        .filter(row => row.tmdb_movie_id !== null)
-        .map(row => ({
-          tmdb_movie_id: row.tmdb_movie_id,
-          added_at: row.added_at
-        }))
+      movie_count: movies.length,
+      movies
     }
 
     return res.status(200).json({
@@ -145,6 +175,7 @@ export const getWatchlistById = async (req, res) => {
     })
   }
 }
+
 
 
 export const addMovieToWatchlist = async (req, res) => {
