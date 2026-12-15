@@ -2,7 +2,7 @@
 import { Search, Bell, UserRound, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
-function Navbar() {
+function Navbar({ onShowHome, onShowWatchlists }) {
   const { user, logout } = useAuth()
 
   return (
@@ -12,10 +12,17 @@ function Navbar() {
       </div>
 
       <div className="nav-links">
-        <a href="#home">Home</a>
+        <button className="nav-watchlist-link" onClick={onShowHome}>
+          Home
+        </button>
         <a href="#trending">Trending</a>
         <a href="#movies">Movies</a>
-        <a href="#watchlist">My Watchlist</a>
+        <button
+          className="nav-watchlist-link"
+          onClick={onShowWatchlists}
+        >
+          My Watchlist
+        </button>
       </div>
 
       <div className="nav-actions">

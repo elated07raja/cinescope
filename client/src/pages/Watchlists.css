@@ -1,0 +1,102 @@
+
+.watchlists-page {
+  min-height: 100vh;
+  padding: 110px 5% 50px;
+  background: #101010;
+  color: white;
+}
+
+.watchlists-page h1 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.watchlists-subtitle {
+  color: #aaa;
+  margin-bottom: 30px;
+}
+
+.create-watchlist-form {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 35px;
+  max-width: 550px;
+}
+
+.create-watchlist-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 15px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background: #202020;
+  color: white;
+}
+
+.create-watchlist-form button,
+.watchlist-card button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 6px;
+  background: #e50914;
+  color: white;
+  cursor: pointer;
+}
+
+.create-watchlist-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.watchlists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.watchlist-card {
+  padding: 22px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #1b1b1b;
+}
+
+.watchlist-card h2 {
+  margin: 0 0 10px;
+}
+
+.watchlist-card p {
+  color: #aaa;
+  margin-bottom: 20px;
+}
+
+.watchlist-status,
+.watchlist-empty {
+  color: #aaa;
+  padding: 30px;
+}
+
+.watchlist-error {
+  color: #ff6b6b;
+  margin-bottom: 15px;
+}
+
+@media (max-width: 600px) {
+  .create-watchlist-form {
+    flex-direction: column;
+  }
+
+  .create-watchlist-form button {
+    width: 100%;
+  }
+}
+
+.watchlist-card {
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.watchlist-card:hover {
+  transform: translateY(-4px);
+  border-color: #e50914;
+}

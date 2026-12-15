@@ -5,6 +5,8 @@ import MovieRow from './components/MovieRow'
 import MovieModal from './components/MovieModal'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Watchlists from './pages/Watchlists.jsx'
+import WatchlistDetails from './pages/WatchlistDetails'
 import { useAuth } from './context/AuthContext'
 import { getPopularMovies } from './services/movieservice.js'
 import './App.css'
@@ -17,6 +19,8 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedMovie, setSelectedMovie] = useState(null)
+  const [currentPage, setCurrentPage] = useState('home')
+  const [selectedWatchlistId, setSelectedWatchlistId] = useState(null)
 
   useEffect(() => {
     if (!isAuthenticated) return
@@ -66,25 +70,47 @@ function App() {
     return <div className="status-message">No movies available.</div>
   }
 
+
   return (
     <>
-      <Navbar />
-
-      <Hero
-        movie={movies[0]}
-        onMoreInfo={() => setSelectedMovie(movies[0])}
+      <Navbar
+        onShowHome={() => setCurrentPage('home')}
+        onShowWatchlists={() => {
+          setSelectedWatchlistId(null)
+          setCurrentPage('watchlists')
+        }}
       />
 
-      <MovieRow
-        title="Popular Movies"
-        movies={movies}
-        onMovieClick={setSelectedMovie}
-      />
+      {currentPage === 'watchlists' ? (
+        selectedWatchlistId ? (
+          <WatchlistDetails
+            watchlistId={selectedWatchlistId}
+            onBack={() => setSelectedWatchlistId(null)}
+          />
+        ) : (
+          <Watchlists
+            onOpenWatchlist={setSelectedWatchlistId}
+          />
+        )
+      ) : (
+        <>
+          <Hero
+            movie={movies[0]}
+            onMoreInfo={() => setSelectedMovie(movies[0])}
+          />
 
-      <MovieModal
-        movie={selectedMovie}
-        onClose={() => setSelectedMovie(null)}
-      />
+          <MovieRow
+            title="Popular Movies"
+            movies={movies}
+            onMovieClick={setSelectedMovie}
+          />
+
+          <MovieModal
+            movie={selectedMovie}
+            onClose={() => setSelectedMovie(null)}
+          />
+        </>
+      )}
     </>
   )
 }
