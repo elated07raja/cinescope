@@ -433,3 +433,10 @@
   border-color: #e50914;
 }
 
+.nav-watchlist-link {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
