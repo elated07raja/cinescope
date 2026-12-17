@@ -81,3 +81,26 @@
   gap: 15px;
   color: #aaa;
 }
+
+.remove-movie-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: transparent;
+  color: #ff6b6b;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.remove-movie-button:hover {
+  background: #382020;
+}
+
+.remove-movie-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
