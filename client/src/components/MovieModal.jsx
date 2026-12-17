@@ -1,7 +1,49 @@
 
-import { X, Star, Calendar, Languages } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  X,
+  Star,
+  Calendar,
+  Languages,
+  Plus
+} from 'lucide-react'
+
+import { useAuth } from '../context/AuthContext'
+import {
+  getWatchlists,
+  addMovieToWatchlist
+} from '../services/watchlistService'
 
 function MovieModal({ movie, onClose }) {
+  const { token } = useAuth()
+
+  const [watchlists, setWatchlists] = useState([])
+  const [selectedWatchlist, setSelectedWatchlist] = useState('')
+  const [loadingWatchlists, setLoadingWatchlists] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!movie || !token) return
+
+    const fetchWatchlists = async () => {
+      try {
+        setLoadingWatchlists(true)
+        setError('')
+
+        const data = await getWatchlists(token)
+        setWatchlists(data.watchlists || [])
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoadingWatchlists(false)
+      }
+    }
+
+    fetchWatchlists()
+  }, [movie, token])
+
   if (!movie) return null
 
   const posterUrl = movie.poster_path
@@ -18,6 +60,31 @@ function MovieModal({ movie, onClose }) {
     movie.vote_average != null
       ? Number(movie.vote_average).toFixed(1)
       : 'Not rated'
+
+  const handleAddToWatchlist = async () => {
+    if (!selectedWatchlist) {
+      setError('Please select a watchlist.')
+      return
+    }
+
+    try {
+      setAdding(true)
+      setError('')
+      setMessage('')
+
+      await addMovieToWatchlist(
+        selectedWatchlist,
+        movie.id,
+        token
+      )
+
+      setMessage('Movie added to your watchlist successfully!')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setAdding(false)
+    }
+  }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -80,6 +147,59 @@ function MovieModal({ movie, onClose }) {
             <p>
               {movie.overview || 'No overview available.'}
             </p>
+
+            <div className="add-watchlist-section">
+              <h3>Add to Watchlist</h3>
+
+              <select
+                value={selectedWatchlist}
+                onChange={(e) => {
+                  setSelectedWatchlist(e.target.value)
+                  setMessage('')
+                  setError('')
+                }}
+                disabled={loadingWatchlists || adding}
+              >
+                <option value="">
+                  Select a watchlist
+                </option>
+
+                {watchlists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {list.name}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                className="add-watchlist-button"
+                onClick={handleAddToWatchlist}
+                disabled={
+                  adding ||
+                  loadingWatchlists ||
+                  !selectedWatchlist
+                }
+              >
+                <Plus size={18} />
+                {adding ? 'Adding...' : 'Add to Watchlist'}
+              </button>
+
+              {loadingWatchlists && (
+                <p>Loading your watchlists...</p>
+              )}
+
+              {!loadingWatchlists && watchlists.length === 0 && !error && (
+                <p>Create a watchlist before adding movies.</p>
+              )}
+
+              {message && (
+                <p className="watchlist-success">{message}</p>
+              )}
+
+              {error && (
+                <p className="watchlist-error">{error}</p>
+              )}
+            </div>
           </div>
         </div>
       </div>

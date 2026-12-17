@@ -1,7 +1,11 @@
 
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { getWatchlistById } from '../services/watchlistService'
+import {
+  getWatchlistById,
+  removeMovieFromWatchlist
+} from '../services/watchlistService'
+import { Trash2 } from 'lucide-react'
 import './WatchlistDetails.css'
 
 function WatchlistDetails({ watchlistId, onBack }) {
@@ -9,6 +13,7 @@ function WatchlistDetails({ watchlistId, onBack }) {
 
   const [watchlist, setWatchlist] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [removingMovieId, setRemovingMovieId] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -31,11 +36,36 @@ function WatchlistDetails({ watchlistId, onBack }) {
     }
   }, [watchlistId, token])
 
+  const handleRemoveMovie = async (tmdbMovieId) => {
+    try {
+      setRemovingMovieId(tmdbMovieId)
+      setError('')
+
+      await removeMovieFromWatchlist(
+        watchlistId,
+        tmdbMovieId,
+        token
+      )
+
+      setWatchlist((current) => ({
+        ...current,
+        movies: current.movies.filter(
+          (item) => item.tmdb_movie_id !== tmdbMovieId
+        ),
+        movie_count: Math.max(0, current.movie_count - 1)
+      }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setRemovingMovieId(null)
+    }
+  }
+
   if (loading) {
     return <div className="watchlist-details-status">Loading movies...</div>
   }
 
-  if (error) {
+  if (error && !watchlist) {
     return (
       <div className="watchlist-details-status">
         <p>{error}</p>
@@ -53,9 +83,12 @@ function WatchlistDetails({ watchlistId, onBack }) {
       </button>
 
       <h1>{watchlist.name}</h1>
+
       <p className="watchlist-details-subtitle">
         {watchlist.movie_count} movies in this watchlist
       </p>
+
+      {error && <p className="watchlist-error">{error}</p>}
 
       {!watchlist.movies?.length ? (
         <p className="watchlist-empty">
@@ -66,44 +99,47 @@ function WatchlistDetails({ watchlistId, onBack }) {
           {watchlist.movies.map((item) => {
             const movie = item.details
 
-            if (!movie) {
-              return (
-                <article
-                  className="saved-movie-card"
-                  key={item.tmdb_movie_id}
-                >
-                  <p>Movie details unavailable</p>
-                  <small>TMDB ID: {item.tmdb_movie_id}</small>
-                </article>
-              )
-            }
-
             return (
               <article
                 className="saved-movie-card"
                 key={item.tmdb_movie_id}
               >
-                {movie.posterPath ? (
+                {movie?.posterPath ? (
                   <img
                     src={`https://image.tmdb.org/t/p/w500${movie.posterPath}`}
                     alt={movie.title}
                   />
                 ) : (
                   <div className="movie-poster-placeholder">
-                    No poster available
+                    {movie ? 'No poster available' : 'Movie details unavailable'}
                   </div>
                 )}
 
                 <div className="saved-movie-info">
-                  <h3>{movie.title}</h3>
+                  <h3>{movie?.title || `TMDB ID: ${item.tmdb_movie_id}`}</h3>
 
-                  <p>
-                    ⭐ {movie.rating?.toFixed(1) ?? 'N/A'}
-                  </p>
+                  {movie && (
+                    <>
+                      <p>
+                        ⭐ {movie.rating?.toFixed(1) ?? 'N/A'}
+                      </p>
 
-                  <p>
-                    {movie.releaseDate || 'Release date unavailable'}
-                  </p>
+                      <p>
+                        {movie.releaseDate || 'Release date unavailable'}
+                      </p>
+                    </>
+                  )}
+
+                  <button
+                    className="remove-movie-button"
+                    onClick={() => handleRemoveMovie(item.tmdb_movie_id)}
+                    disabled={removingMovieId === item.tmdb_movie_id}
+                  >
+                    <Trash2 size={16} />
+                    {removingMovieId === item.tmdb_movie_id
+                      ? 'Removing...'
+                      : 'Remove'}
+                  </button>
                 </div>
               </article>
             )
