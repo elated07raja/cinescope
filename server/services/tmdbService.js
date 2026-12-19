@@ -93,6 +93,28 @@ export const getPopularMovies = async () => {
 }
 
 
+export const searchMovies = async (query, page = 1) => {
+  const params = new URLSearchParams({
+    query,
+    language: 'en-US',
+    page: String(page),
+    include_adult: 'false'
+  })
+
+  const data = await fetchFromTmdb(
+    `/search/movie?${params.toString()}`
+  )
+
+  return {
+    results: data.results,
+    page: data.page,
+    totalPages: data.total_pages,
+    totalResults: data.total_results
+  }
+}
+
+
+
 
 
 export const getMovieDetails = async (movieId) => {
