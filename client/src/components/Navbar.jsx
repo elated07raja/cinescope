@@ -1,10 +1,11 @@
 
-
-import { Search, Bell, UserRound, LogOut } from 'lucide-react'
+import { Search, UserRound, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 function Navbar({
   onShowHome,
+  onShowTrending,
+  onShowWebSeries,
   onShowWatchlists,
   searchQuery,
   onSearchChange
@@ -13,19 +14,42 @@ function Navbar({
 
   return (
     <nav className="navbar">
-      <div className="nav-logo">
+      <button
+        type="button"
+        className="nav-logo"
+        onClick={onShowHome}
+        aria-label="CineScope Home"
+      >
         CINE<span>SCOPE</span>
-      </div>
+      </button>
 
       <div className="nav-links">
-        <button className="nav-watchlist-link" onClick={onShowHome}>
+        <button
+          type="button"
+          className="nav-watchlist-link"
+          onClick={onShowHome}
+        >
           Home
         </button>
 
-        <a href="#trending">Trending</a>
-        <a href="#movies">Movies</a>
+        <button
+          type="button"
+          className="nav-watchlist-link"
+          onClick={onShowTrending}
+        >
+          Trending
+        </button>
 
         <button
+          type="button"
+          className="nav-watchlist-link"
+          onClick={onShowWebSeries}
+        >
+          Web Series
+        </button>
+
+        <button
+          type="button"
           className="nav-watchlist-link"
           onClick={onShowWatchlists}
         >
@@ -46,13 +70,12 @@ function Navbar({
           />
         </div>
 
-        <Bell size={20} />
-
         <div className="nav-user">
           <UserRound size={22} />
           <span>{user?.name || 'User'}</span>
 
           <button
+            type="button"
             className="logout-button"
             onClick={logout}
             title="Logout"

@@ -165,3 +165,86 @@ export const getMovieDetails = async (movieId) => {
     inFlightRequests.delete(movieId)
   }
 }
+
+
+// Get trending movies and TV shows
+export const getTrendingContent = async () => {
+  const data = await fetchFromTmdb(
+    '/trending/all/week?language=en-US'
+  )
+
+  return data.results.filter(
+    (item) => item.media_type === 'movie' || item.media_type === 'tv'
+  )
+}
+
+
+// Get popular TV shows available on selected streaming platforms in India
+export const getWebSeries = async () => {
+  // 1. Fetch streaming providers available in India
+  const providerData = await fetchFromTmdb(
+    '/watch/providers/tv?language=en-US&watch_region=IN'
+  )
+
+  // 2. Identify our selected providers dynamically
+  const selectedProviders = providerData.results.filter((provider) => {
+    const name = provider.provider_name.toLowerCase()
+
+    return (
+      name.includes('netflix') ||
+      name.includes('amazon prime video') ||
+      name === 'prime video' ||
+      name.includes('jiohotstar') ||
+      name === 'hotstar'
+    )
+  })
+
+  const providerIds = selectedProviders.map(
+    (provider) => provider.provider_id
+  )
+
+  // 3. Handle missing provider data
+  if (!providerIds.length) {
+    return {
+      results: [],
+      providers: []
+    }
+  }
+
+  // 4. Discover TV shows available on any selected provider
+  const params = new URLSearchParams({
+    language: 'en-US',
+    watch_region: 'IN',
+    with_watch_providers: providerIds.join('|'),
+    with_watch_monetization_types: 'flatrate',
+    sort_by: 'popularity.desc',
+    page: '1'
+  })
+
+  const data = await fetchFromTmdb(
+    `/discover/tv?${params.toString()}`
+  )
+
+  return {
+    results: data.results,
+    providers: selectedProviders.map((provider) => ({
+      id: provider.provider_id,
+      name: provider.provider_name,
+      logoPath: provider.logo_path
+    }))
+  }
+}
+
+
+export const getTvShowProviders = async (tvId) => {
+  const data = await fetchFromTmdb(
+    `/tv/${tvId}/watch/providers`
+  )
+
+  const indiaData = data.results?.IN
+
+  return {
+    link: indiaData?.link || null,
+    providers: indiaData?.flatrate || []
+  }
+}
